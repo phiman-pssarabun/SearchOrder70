@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>ระบบสืบค้นคำสั่ง ประจำปี 2570 - โรงเรียนพิมานพิทยาสรรค์</title>
+    <title>ระบบสืบค้นคำสั่ง ประจำปี 2569 - โรงเรียนพิมานพิทยาสรรค์</title>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -125,7 +125,7 @@
 <header class="app-header">
     <img src="https://raw.githubusercontent.com/joodami/school-assets/main/logo.png" alt="Logo" class="school-logo">
     <h1 class="app-title">PS-Sarabun</h1>
-    <p class="app-subtitle">ระบบสืบค้นคำสั่ง โรงเรียนพิมานพิทยาสรรค์ ประจำปี 2570</p>
+    <p id="bannerSubtitle" class="app-subtitle">ระบบสืบค้นคำสั่ง โรงเรียนพิมานพิทยาสรรค์ ประจำปี <span id="bannerYear">2569</span></p>
     <div>
         <span id="userBadge" class="user-badge">
             <i class="fas fa-user-check"></i>
@@ -144,7 +144,7 @@
             <div class="col-12 col-md-7 order-3 order-md-2">
                 <div class="modern-search-bar">
                     <i class="bi bi-search text-muted"></i>
-                    <input type="text" id="searchInput" placeholder="ค้นหาเลขที่หรือชื่อคำสั่ง..." onkeyup="handleSearch()">
+                    <input type="text" id="searchInput" placeholder="ค้นหา..." onkeyup="handleSearch()">
                     <i class="bi bi-x-circle-fill text-muted" id="resetBtn" onclick="resetSearch()" style="display:none; cursor:pointer;"></i>
                 </div>
             </div>
@@ -221,7 +221,7 @@
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 <script>
-    const GAS_URL = "https://script.google.com/macros/s/AKfycbzAXs1w8uXEDCxQ4ZAyClzKWNbVZkHeWoYZpPX1954_Yt4-KjVHx7u9ICxu3ZidgjmA/exec";
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbwol0yeigIcjcxZ0UtCf3RpAP2VBE66Xk8eeK18Ae7Oy2JIXB4LFJrEN0leIS4rANOUzw/exec";
     const STORAGE_NAME = 'ps_sarabun_user_name';
     const STORAGE_ROLE = 'ps_sarabun_user_role';
     const DEFAULT_CERT_YEAR = '2570';
@@ -230,6 +230,19 @@
     let filteredData = [];
     let currentPage = 1;
     const rowsPerPage = 15;
+
+    function getCurrentBuddhistYear() {
+        return String(new Date().getFullYear() + 543);
+    }
+
+    function updateBannerYear(year) {
+        const cleanYear = String(year || getCurrentBuddhistYear()).replace('ปี ', '').trim();
+        const yearEl = document.getElementById('bannerYear');
+        if (yearEl) {
+            yearEl.textContent = cleanYear;
+        }
+        document.title = `ระบบสืบค้นคำสั่ง ประจำปี ${cleanYear} - โรงเรียนพิมานพิทยาสรรค์`;
+    }
 
     function initUserBanner() {
         const params = new URLSearchParams(window.location.search);
@@ -280,27 +293,33 @@
 
     $(document).ready(function() {
         initUserBanner();
+        const currentBE = getCurrentBuddhistYear();
+        updateBannerYear(currentBE);
+
         fetch(GAS_URL, { method: 'POST', body: JSON.stringify({action: 'getYears'}) })
         .then(res => res.json())
         .then(years => {
-            const list = Array.isArray(years) && years.length ? years : [DEFAULT_CERT_YEAR];
-            if (list.indexOf(DEFAULT_CERT_YEAR) === -1) list.unshift(DEFAULT_CERT_YEAR);
+            const list = Array.isArray(years) && years.length ? years.map(String) : [currentBE];
             const yearSelect = $('#yearSelect');
             yearSelect.empty();
             list.forEach(y => yearSelect.append(`<option value="${y}">ปี ${y}</option>`));
-            const preferredYear = list.includes(DEFAULT_CERT_YEAR) ? DEFAULT_CERT_YEAR : list[0];
+
+            const preferredYear = list.includes(currentBE) ? currentBE : list[0];
             yearSelect.val(preferredYear);
+            updateBannerYear(preferredYear);
             loadData();
         })
         .catch(() => {
-            $('#yearSelect').html(`<option value="${DEFAULT_CERT_YEAR}">ปี ${DEFAULT_CERT_YEAR}</option>`);
+            $('#yearSelect').html(`<option value="${currentBE}">ปี ${currentBE}</option>`);
+            updateBannerYear(currentBE);
             loadData();
         });
     });
 
     function loadData() {
-        const rawVal = $('#yearSelect').val() || DEFAULT_CERT_YEAR;
+        const rawVal = $('#yearSelect').val() || getCurrentBuddhistYear();
         const year = String(rawVal).replace('ปี ', '').trim();
+        updateBannerYear(year);
         $('#tableBody').html('<tr><td colspan="4" class="text-center p-5 text-muted"><div class="spinner-border spinner-border-sm me-2"></div> กำลังโหลดข้อมูล...</td></tr>');
         $('#mobileContainer').html('<div class="text-center p-5 text-muted">กำลังโหลดข้อมูล...</div>');
 
@@ -397,7 +416,7 @@
         Swal.fire({ title: 'กำลังบันทึก...', allowOutsideClick: false, didOpen: () => { Swal.showLoading(); } });
 
         const payload = {
-            year: String($('#yearSelect').val() || DEFAULT_CERT_YEAR).replace('ปี ', '').trim(),
+            year: String($('#yearSelect').val() || getCurrentBuddhistYear()).replace('ปี ', '').trim(),
             no: $('#m_no').val(),
             title: $('#m_title').val(),
             date: $('#m_date').val()
